@@ -138,3 +138,67 @@ it('refills only on ties until the deck is empty and keeps streaks on a draw', (
   expect(b.done).toBe(true);
   expect(s.streak).toBe(3);
 });
+
+function playSkillRound(
+  mine: number,
+  theirs: number,
+  rest = [0, 1, 2, 3, 4, 5, 6, 7, 8],
+) {
+  start();
+  const b = s.battle!;
+  function fixed(first: number) {
+    const deck = [first, ...rest];
+    const all = deck.map((id, i) => ({ id, i }));
+    return {
+      deck,
+      hand: all.slice(0, 5),
+      pile: all.slice(5),
+      wins: 0,
+      known: [],
+    };
+  }
+  b.me = fixed(mine);
+  b.cpu = fixed(theirs);
+  b.plan = { i: 0, m: cards[theirs].moves[0] };
+  play(0, cards[mine].moves[0]);
+  return b.log[0];
+}
+
+it('retains the exact cards each side learned after current intelligence changes', () => {
+  const round = playSkillRound(361, 360);
+  const b = s.battle!;
+  expect(b.me.known).toHaveLength(2);
+  expect(b.cpu.known).toHaveLength(1);
+  const ids = b.me.known.map((card) => card.id);
+  b.me.known.length = 0;
+  expect(round.mine).toEqual({ kind: 'seen', ids });
+  expect(round.theirs).toEqual({
+    kind: 'seen',
+    ids: b.cpu.known.map((card) => card.id),
+  });
+});
+
+it('shows both the defender and the blocked player without leaking cards', () => {
+  const r = playSkillRound(360, 363);
+  expect(r.mine).toEqual({ kind: 'blocked' });
+  expect(r.theirs).toEqual({ kind: 'guard' });
+  expect(s.battle!.me.known).toHaveLength(0);
+});
+it('identifies the replacement card when both sides use 拆信', () => {
+  const r = playSkillRound(362, 362);
+  expect(r.mine).toEqual({ kind: 'seen', ids: [4] });
+  expect(r.theirs).toEqual(r.mine);
+});
+it('distinguishes empty decks from failed skill conditions', () => {
+  expect(playSkillRound(362, 362, [0, 1, 2, 3]).mine).toEqual({
+    kind: 'empty',
+  });
+});
+it('shows unmet conditions without revealing a card', () => {
+  expect(playSkillRound(361, 361).mine).toEqual({ kind: 'missed' });
+});
+it('does not claim a block against a normal card', () => {
+  const r = playSkillRound(363, 0);
+  expect(r.mine).toEqual({ kind: 'idle' });
+  expect(r.theirs).toBe('');
+});

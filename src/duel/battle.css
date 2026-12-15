@@ -305,3 +305,201 @@
     grid-template-columns: repeat(2, calc((100% - 2 * var(--gap)) / 3));
   }
 }
+
+/* Each result stays readable until the player advances. */
+.skill-results {
+  display: grid;
+  gap: 8px;
+  margin: 12px auto 16px;
+  max-width: 480px;
+}
+.effect {
+  --tone: #126457;
+  --tint: #d7f6ed;
+  background: #fffefa;
+  border-radius: 15px;
+  border: 1px solid var(--tone);
+  overflow: hidden;
+  text-align: left;
+}
+.effect.opposing {
+  --tone: #a13052;
+  --tint: #ffe1ea;
+}
+.effect.legacy {
+  padding: 10px;
+}
+.effect-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--tint);
+  color: var(--tone);
+  font-size: 14px;
+  font-weight: 700;
+}
+.effect-title b {
+  background: var(--tone);
+  color: white;
+  border-radius: 9px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.effect-title strong {
+  font-size: 18px;
+  letter-spacing: 0.07em;
+}
+.effect-title span {
+  margin-left: auto;
+}
+.effect-detail {
+  padding: 6px 10px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.intel-cards,
+.intel-cards span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.intel-cards span {
+  border-radius: 10px;
+  background: var(--tint);
+  padding: 3px 5px;
+  gap: 3px;
+}
+.intel-cards .art {
+  width: 30px;
+  border-radius: 7px;
+}
+.intel-cards .symbol {
+  width: 23px;
+  height: 23px;
+  margin: 0;
+}
+.stats .effect {
+  margin: 6px auto;
+}
+.battle:has(.skill-results) .versus {
+  margin: 12px auto;
+  max-width: 360px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skill-results .effect {
+    --delay: 0.42s;
+    --from: -24px;
+    animation: signal 0.55s var(--delay) backwards;
+  }
+  .skill-results .opposing {
+    --from: 24px;
+  }
+  .skill-results .effect + .effect {
+    --delay: 0.96s;
+  }
+  .skill-results .effect-title .symbol {
+    animation: skill-pop 0.6s calc(var(--delay) + 0.13s) both;
+  }
+  .skill-results .intel-cards span {
+    animation: turn-over 0.45s calc(var(--delay) + 0.32s) backwards;
+  }
+  .skill-results .intel-cards span + span {
+    animation-delay: calc(var(--delay) + 0.52s);
+  }
+  .skill-results .blocked .effect-title strong {
+    animation: rebound 0.4s calc(var(--delay) + 0.24s);
+  }
+  .battle:has(.friendly:is(.seen, .guard)) .versus > div:first-child .face {
+    --glow: #13ae97;
+    animation:
+      flip 0.42s backwards,
+      cast 0.95s 0.42s;
+  }
+  .battle:has(.opposing:is(.seen, .guard)) .versus > div:last-child .face {
+    --glow: #ed547b;
+    animation:
+      flip 0.42s backwards,
+      cast 0.95s 0.42s;
+  }
+  .battle:has(.effect + .opposing) .versus > div:last-child .face {
+    animation-delay: 0s, 0.96s;
+  }
+}
+@keyframes signal {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from)) scale(0.94);
+  }
+  60% {
+    box-shadow: 0 0 16px var(--tone);
+  }
+}
+@keyframes skill-pop {
+  0% {
+    transform: rotate(-30deg) scale(0.2);
+  }
+  45% {
+    transform: rotate(10deg) scale(1.65);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes turn-over {
+  from {
+    opacity: 0;
+    transform: perspective(300px) rotateY(-85deg);
+  }
+}
+@keyframes rebound {
+  25%,
+  75% {
+    translate: 4px;
+  }
+  50% {
+    translate: -4px;
+  }
+}
+@keyframes cast {
+  35%,
+  65% {
+    transform: scale(1.07);
+    box-shadow:
+      0 0 0 3px white,
+      0 0 0 6px var(--glow),
+      0 0 25px var(--glow);
+  }
+}
+.intel-cards span {
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.intel-cards i {
+  display: flex;
+}
+.intel-cards .symbol {
+  width: 20px;
+  height: 20px;
+}
+@media (max-height: 670px) {
+  .battle:has(.skill-results) .versus {
+    max-width: 278px;
+  }
+  .battle:has(.skill-results) .versus .face {
+    padding: 3px;
+  }
+  .battle:has(.skill-results) .versus .face strong {
+    font-size: 18px;
+  }
+  .skill-results .effect-title {
+    padding-block: 3px;
+  }
+  .skill-results .effect-detail {
+    padding: 4px 6px;
+  }
+  .intel-cards .art {
+    width: 25px;
+  }
+}
