@@ -3,6 +3,7 @@ import './battle.css';
 import { signs, fishIcon, lockIcon, skillIcon, paw, navIcon } from './icons';
 import {
   type Battle,
+  type Round,
   type Card,
   s,
   persistent,
@@ -267,6 +268,56 @@ function lobby() {
     '</div></section>'
   );
 }
+function effectSummary(round: Round, own: boolean) {
+  const effect = own ? round.mine : round.theirs;
+  if (!effect) return '';
+  const source = getCard((own ? round.me : round.cpu).id);
+  const actor = own ? '我方' : '對手';
+  const target = own ? '對手' : '我方';
+  const name = skills[source.skill];
+  if (typeof effect === 'string')
+    return `<div class="effect legacy">${actor} · ${effect}</div>`;
+  const titles = {
+    seen:
+      effect.kind === 'seen'
+        ? '看見' + target + ' ' + effect.ids.length + ' 張牌'
+        : '',
+    guard: '防禦成功',
+    blocked: '被封鎖',
+    missed: '未觸發',
+    empty: '無目標',
+    idle: '防禦就緒',
+  };
+  const detail = () => {
+    switch (effect.kind) {
+      case 'blocked':
+        return target + '使用「安靜」，偵查失敗';
+      case 'guard':
+        return '成功阻止' + target + '偵查手牌';
+      case 'idle':
+        return target + '這回合沒有使用偵查技能';
+      case 'missed':
+        return source.skill === 1 ? '只有落敗時才能讀心' : '只有平手時才能拆信';
+      case 'empty':
+        return source.skill === 2
+          ? '牌庫已空，沒有新補的牌'
+          : target + '沒有未公開的手牌';
+      case 'seen':
+        return `<div class="intel-cards">${effect.ids
+          .map((id) => {
+            const card = getCard(id);
+            return `<span>${art(card.atlas, card.tile)}${card.name}<i>${moves(card)}</i></span>`;
+          })
+          .join('')}</div>`;
+    }
+  };
+  return `<div class="effect ${own ? 'friendly' : 'opposing'} ${effect.kind}">
+ <div class="effect-title"><b>${actor}</b>${effect.kind === 'blocked' || source.skill === 3 ? lockIcon : skillIcon}<strong>${name}</strong><span>${titles[effect.kind]}</span></div>
+ <div class="effect-detail">${detail()}</div></div>`;
+}
+function effects(round: Round) {
+  return effectSummary(round, true) + effectSummary(round, false);
+}
 function history(b: Battle) {
   return (
     '<details ' +
@@ -289,7 +340,8 @@ function history(b: Battle) {
           signs[x.n] +
           ' ← ' +
           moves(getCard(x.cpu.id)) +
-          '</p>',
+          '</p>' +
+          effects(x),
       )
       .join('') +
     '</details>'
@@ -460,8 +512,8 @@ function fight(b: Battle) {
       '</small></div><div>' +
       face(x.cpu.id, '對手', x.n) +
       '</div></div>';
-    if (x.mine) h += '<p>我方 · ' + x.mine + '</p>';
-    if (x.theirs) h += '<p>對手 · ' + x.theirs + '</p>';
+    if (x.mine || x.theirs)
+      h += `<div class="skill-results" role="status" aria-label="技能結算">${effects(x)}</div>`;
     if (b.done)
       h +=
         '<section><h2>本場' +

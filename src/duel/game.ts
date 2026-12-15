@@ -19,15 +19,32 @@ interface Side {
   wins: number;
   deck: number[];
 }
-interface Round {
+// Earlier saves stored a text summary. New rounds retain only cards actually
+// revealed by this play, even after they leave the current hand.
+export type SkillEffect =
+  | { kind: 'seen'; ids: number[] }
+  | { kind: 'blocked' | 'missed' | 'empty' | 'guard' | 'idle' };
+type Effect = SkillEffect | string;
+function validEffect(value: Effect) {
+  if (typeof value === 'string') return !value.includes('<');
+  if (value.kind === 'seen')
+    return (
+      Array.isArray(value.ids) &&
+      value.ids.length > 0 &&
+      value.ids.length <= 2 &&
+      value.ids.every((id) => Number.isInteger(id) && !!getCard(id))
+    );
+  return ['blocked', 'missed', 'empty', 'guard', 'idle'].includes(value.kind);
+}
+export interface Round {
   me: Copy;
   cpu: Copy;
   m: number;
   n: number;
   res: number;
   draw: boolean;
-  mine: string;
-  theirs: string;
+  mine: Effect;
+  theirs: Effect;
 }
 export interface Battle {
   me: Side;
@@ -199,10 +216,7 @@ function validateSave(data: State) {
           (r) =>
             validId(r.me.id) &&
             validId(r.cpu.id) &&
-            [r.mine, r.theirs].every(
-              (message) =>
-                typeof message === 'string' && !message.includes('<'),
-            ),
+            [r.mine, r.theirs].every(validEffect),
         ) ||
         (b.done && !count(b.reward!))))
   )
@@ -407,17 +421,19 @@ function spy(
   other: Copy,
   res: number,
   replacement?: Copy,
-) {
+): Effect {
   a.known = a.known.filter((x) => x.i !== other.i);
   const k = getCard(c.id).skill;
   if (k < 0) return '';
-  if (k === 3) return '安靜 · 封鎖偵查';
-  if (getCard(other.id).skill === 3) return skills[k] + '被封鎖';
+  const otherSkill = getCard(other.id).skill;
+  if (k === 3)
+    return { kind: otherSkill >= 0 && otherSkill < 3 ? 'guard' : 'idle' };
+  if (otherSkill === 3) return { kind: 'blocked' };
   let targets = shuffle(
     d.hand.filter((x) => !a.known.some((y) => y.i === x.i)),
   );
   if ((k === 1 && res !== -1) || (k === 2 && res !== 0))
-    return skills[k] + '未觸發';
+    return { kind: 'missed' };
   let news =
     k === 2
       ? replacement
@@ -425,9 +441,9 @@ function spy(
         : []
       : targets.slice(0, k === 1 ? 2 : 1);
   a.known.push(...news);
-  return (
-    skills[k] + (news.length ? ' · 看見 ' + news.length + ' 張' : ' · 無新牌')
-  );
+  return news.length
+    ? { kind: 'seen', ids: news.map((copy) => copy.id) }
+    : { kind: 'empty' };
 }
 function settle(b: Battle) {
   if (b.done) return;
