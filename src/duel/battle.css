@@ -1,0 +1,307 @@
+.battle,
+.battle + #overlay {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC',
+    'Microsoft JhengHei', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+.battle {
+  padding-block: 4px max(10px, env(safe-area-inset-bottom));
+  font-size: 15px;
+}
+.battle button,
+.battle + #overlay button {
+  font-weight: 650;
+  min-height: 44px;
+}
+.round-bar,
+.hand-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.round-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-bottom: 5px;
+}
+.round-bar strong {
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: var(--berry);
+}
+.round-bar button {
+  justify-self: start;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.round-bar .quiet {
+  box-shadow: none;
+  color: #865956;
+}
+.round-bar .intel {
+  justify-self: end;
+  background: #fffbef;
+  color: #743f35;
+  box-shadow: 0 2px #e8bbab;
+}
+.battle .score {
+  padding: 6px 0;
+  font-size: 14px;
+  gap: 2px;
+}
+.battle .score b {
+  font: 750 27px/1 system-ui;
+  min-width: 66px;
+}
+.battle .score .pips {
+  margin: 3px auto 0;
+}
+.battle .pips i {
+  width: 10px;
+  height: 10px;
+}
+.battle .score .rival,
+.battle .player {
+  width: 26px;
+  display: inline-block;
+}
+.battle .arena {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 2px 6px;
+  margin: 10px 0 0;
+}
+.battle [data-stage='duel'] {
+  height: clamp(62px, 11dvh, 108px);
+  min-width: 0;
+}
+.battle .backs i {
+  width: 31px;
+  height: 46px;
+  margin: 0 -4px;
+}
+.enemy {
+  background: #fffaf0db;
+  padding: 5px 0;
+  border-radius: 14px;
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.enemy strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 15px;
+}
+.enemy .symbol {
+  width: 18px;
+  height: 18px;
+}
+.hand-heading {
+  padding: 14px 5px 10px;
+  color: var(--berry);
+  font-size: 16px;
+}
+.hand-heading span {
+  font-size: 14px;
+  color: #795047;
+  font-weight: 550;
+}
+.hand {
+  --gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  justify-content: center;
+  margin: auto;
+}
+.hand .card {
+  flex: 0 0 calc((100% - 4 * var(--gap)) / 5);
+  position: relative;
+}
+.hand .face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border-radius: 15px;
+  padding: 4px;
+  font: inherit;
+  line-height: 1.25;
+}
+.hand .art {
+  margin: 0;
+  border-radius: 10px;
+}
+.move-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  background: #fffdf6;
+  padding: 2px;
+  border-radius: 10px 2px 12px 2px;
+  box-shadow: 0 1px 4px #6d282f38;
+}
+.move-badge .symbol {
+  height: 28px;
+  width: 28px;
+  margin: 0;
+}
+.hand-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.4;
+  min-height: 26px;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+.hand-name .symbol {
+  width: 17px;
+  height: 17px;
+}
+.hand [aria-pressed='true'] {
+  translate: 0 -3px;
+}
+.hand [aria-pressed='true'] .face {
+  outline: 3px solid #df4167;
+  border-color: white;
+  box-shadow:
+    0 5px 0 #ce4265,
+    0 6px 12px #e4556b4f;
+  background: #fff0f4;
+}
+.hand [aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  right: -3px;
+  background: #d83460
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='white' stroke-width='3' fill='none' d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
+    center/18px no-repeat;
+  border: 2px solid white;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+.command {
+  margin: 15px auto 0;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.command.idle,
+.command [aria-live] {
+  background: #fffdf6;
+  border-radius: 18px;
+  padding: 7px 10px;
+  display: grid;
+  gap: 1px;
+  min-height: 54px;
+  align-content: center;
+}
+.command b {
+  color: var(--berry);
+  font-size: 15px;
+}
+.command .buttons {
+  margin: 9px auto 4px;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.command .primary {
+  min-height: 50px;
+  padding: 5px 8px;
+  min-width: 0;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.command .primary .symbol {
+  width: 29px;
+  height: 29px;
+}
+.battle + #overlay .stats {
+  font-size: 15px;
+}
+.battle + #overlay summary {
+  padding: 10px 0;
+}
+.battle .versus .face {
+  font-family: inherit;
+}
+.battle .versus .caption {
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .hand {
+    max-width: clamp(266px, 123dvh - 454px, 100%);
+  }
+  .hand .card {
+    flex-basis: calc((100% - 2 * var(--gap)) / 3);
+  }
+}
+@media (max-height: 720px) {
+  .hand-heading {
+    padding-block: 10px 7px;
+  }
+  .hand .face {
+    padding: 3px;
+  }
+  .move-badge .symbol {
+    width: 25px;
+    height: 25px;
+  }
+  .hand-name {
+    min-height: 24px;
+  }
+  .command {
+    margin-top: 12px;
+  }
+  .command [aria-live] {
+    padding: 5px;
+    min-height: 48px;
+  }
+  .command .primary {
+    min-height: 46px;
+  }
+}
+@media (max-height: 535px) and (min-width: 440px) {
+  .hand {
+    max-width: 510px;
+    --gap: 8px;
+  }
+  .hand .card {
+    flex-basis: calc((100% - 4 * var(--gap)) / 5);
+  }
+}
+@media (max-height: 660px) {
+  .hand-heading {
+    display: none;
+  }
+  .hand {
+    margin-top: 16px;
+    --gap: 10px;
+  }
+  .battle [data-stage='duel'] {
+    height: 58px;
+  }
+  .battle .command .primary {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 540px) and (min-height: 536px) {
+  /* Center the last two pairs without changing card width. */
+  .hand:has(> :first-child:nth-last-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, calc((100% - 2 * var(--gap)) / 3));
+  }
+}

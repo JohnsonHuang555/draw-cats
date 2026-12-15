@@ -1,4 +1,5 @@
 import './game.css';
+import './battle.css';
 import { signs, fishIcon, lockIcon, skillIcon, paw, navIcon } from './icons';
 import {
   type Battle,
@@ -301,22 +302,33 @@ const pips = (n: number) =>
     .map((i) => '<i class="' + (i < n ? 'won' : '') + '"></i>')
     .join('') +
   '</span>';
-function fight(b: Battle) {
+
+function concedeButton() {
+  return btn(
+    '認輸',
+    () =>
+      panel(
+        '<h2>確定認輸？</h2><p>連勝會歸零，這場不計入任務。</p>' +
+          back() +
+          btn(
+            '認輸離場',
+            () => {
+              s.streak = 0;
+              s.battle = null;
+              save();
+              go(0);
+            },
+            'red',
+          ),
+      ),
+    'quiet',
+  );
+}
+function showIntel(b: Battle) {
   const a = b.me,
-    d = b.cpu,
-    x = b.log.at(-1);
+    d = b.cpu;
   let h =
-    '<div class="score"><div><i class="player"></i>我方' +
-    pips(a.wins) +
-    '</div><b>' +
-    a.wins +
-    ' : ' +
-    d.wins +
-    '</b><div>' +
-    rival(b.bot) +
-    bots[b.bot] +
-    pips(d.wins) +
-    '</div></div><section class="stats"><div class="spread"><b>對手開局牌庫</b>' +
+    '<div class="stats"><div class="spread"><b>對手開局牌庫</b>' +
     btn('規則', rules) +
     '</div><div class="row">' +
     countText(d.deck) +
@@ -357,7 +369,82 @@ function fight(b: Battle) {
         .map((k) => getCard(k.id).name + ' ' + moves(getCard(k.id)))
         .join('、') +
       '</p>';
-  h += history(b) + '</section>';
+  h += history(b) + '</div>';
+
+  panel(h + back());
+}
+
+function handCard(id: number, index: number) {
+  const c = getCard(id);
+  const active = index === selected;
+  const action =
+    acts.push(() => {
+      selected = active ? null : index;
+      render();
+      document
+        .querySelector<HTMLElement>('.hand [data-slot="' + index + '"]')
+        ?.focus({ preventScroll: true });
+    }) - 1;
+  const caption = c.skill < 0 ? c.name : skillIcon + skills[c.skill];
+  return `<button type="button" class="card" aria-pressed="${active}" data-slot="${index}" data-act="${action}">
+ <span class="face r${c.rarity}">
+ ${art(c.atlas, c.tile)}
+ <span class="move-badge">${moves(c)}</span>
+ <span class="hand-name">${caption}</span>
+ </span></button>`;
+}
+
+function commandBar(a: Battle['me']) {
+  const chosen = a.hand.find((k) => k.i === selected);
+  if (!chosen)
+    return '<div class="command idle">選一張手牌，查看招式與技能</div>';
+  const c = getCard(chosen.id);
+  const description =
+    c.skill >= 0
+      ? tips[c.skill]
+      : c.moves.length === 2
+        ? '選一種招式出牌'
+        : '確認後雙方同時翻牌';
+  const controls = c.moves
+    .map((m) =>
+      btn(
+        signs[m] + ' 出' + suits[m],
+        () => {
+          play(chosen.i, m);
+          selected = null;
+          render();
+        },
+        'primary',
+      ),
+    )
+    .join('');
+  return `<div class="command"><div aria-live="polite"><b>${ranks[c.rarity]} #${num(c.id)}　${c.name}</b><span>${description}</span></div><div class="buttons">${controls}</div></div>`;
+}
+
+function fight(b: Battle) {
+  const a = b.me,
+    d = b.cpu,
+    x = b.log.at(-1);
+  const round = b.log.length + (b.reveal ? 0 : 1);
+  const intel = btn(
+    '戰況' + (a.known.length ? ' · ' + a.known.length : ''),
+    () => showIntel(b),
+    'intel',
+  );
+  const menu = b.done ? btn('規則', rules) : concedeButton();
+  let h =
+    `<div class="round-bar">${menu}<strong>第 ${round} 回合</strong>${intel}</div>` +
+    '<div class="score"><div><i class="player"></i>我方' +
+    pips(a.wins) +
+    '</div><b>' +
+    a.wins +
+    ' : ' +
+    d.wins +
+    '</b><div>' +
+    rival(b.bot) +
+    bots[b.bot] +
+    pips(d.wins) +
+    '</div></div>';
   if (b.reveal && x) {
     h +=
       '<div class="versus"><div>' +
@@ -413,79 +500,18 @@ function fight(b: Battle) {
       );
     return h;
   }
-  h +=
-    '<div class="arena"><div data-stage="duel" data-count="' +
-    d.hand.length +
-    '"><div class="backs">' +
-    d.hand.map(() => '<i></i>').join('') +
-    '</div></div><strong>第 ' +
-    (b.log.length + 1) +
-    ' 回合　·　對手已鎖定</strong></div>';
-  const chosen = a.hand.find((k) => k.i === selected);
-  h +=
-    '<div class="grid five">' +
-    a.hand
-      .map((k) =>
-        card(
-          k.id,
-          () => {
-            selected = k.i;
-            render();
-          },
-          '',
-          selected === k.i ? 'selected' : '',
-        ),
-      )
-      .join('') +
-    '</div>';
-  if (chosen) {
-    const c = getCard(chosen.id);
-    h +=
-      '<section><b>' +
-      c.name +
-      '</b>　' +
-      (c.skill >= 0
-        ? tips[c.skill]
-        : c.moves.length === 2
-          ? '選擇這次要出的招式'
-          : '確認後同時翻牌') +
-      '<div class="buttons">' +
-      c.moves
-        .map((m) =>
-          btn(
-            signs[m] + ' 出' + suits[m],
-            () => {
-              play(chosen.i, m);
-              selected = null;
-              render();
-            },
-            'primary',
-          ),
-        )
-        .join('') +
-      '</div></section>';
-  } else h += '<p>點選卡片查看技能，再確認出招。</p>';
+
+  const backs = d.hand.map(() => '<i></i>').join('');
+  const hand = a.hand.map((k) => handCard(k.id, k.i)).join('');
   return (
     h +
-    btn(
-      '認輸',
-      () =>
-        panel(
-          '<h2>確定認輸？</h2><p>連勝會歸零，這場不計入任務。</p>' +
-            back() +
-            btn(
-              '認輸離場',
-              () => {
-                s.streak = 0;
-                s.battle = null;
-                save();
-                go(0);
-              },
-              'red',
-            ),
-        ),
-      'quiet',
-    )
+    `<div class="arena">
+ <div data-stage="duel" data-count="${d.hand.length}"><div class="backs">${backs}</div></div>
+ <div class="enemy"><strong>${lockIcon} 對手已鎖定</strong><span>手牌 ${d.hand.length}　牌庫 ${d.pile.length}</span></div>
+ </div>
+ <div class="hand-heading"><b>我的手牌</b><span>${a.hand.length} 張 · 牌庫 ${a.pile.length}</span></div>
+ <div class="hand" role="group" aria-label="我的手牌">${hand}</div>
+ ${commandBar(a)}`
   );
 }
 function build() {
@@ -802,6 +828,13 @@ function render() {
   save();
   closePanel();
   acts.length = 0;
+  const warning = persistent ? '' : '<p>瀏覽器無法儲存，進度只保留至關閉。</p>';
+  $('app').classList.toggle('battle', Boolean(s.battle));
+  if (s.battle) {
+    $('app').innerHTML = warning + fight(s.battle);
+    show3D();
+    return;
+  }
   $('app').innerHTML =
     '<header class="spread"><b>' +
     paw +
@@ -812,17 +845,13 @@ function render() {
     ' ' +
     s.fish +
     '</span></header>' +
-    (persistent ? '' : '<p>瀏覽器無法儲存，進度只保留至關閉。</p>') +
-    (s.battle
-      ? fight(s.battle)
-      : '<nav>' +
-        ['對戰', '組牌', '抽卡', '收藏', '任務']
-          .map((l, i) =>
-            btn(navIcon(i) + l, () => go(i), i === page ? 'pick' : ''),
-          )
-          .join('') +
-        '</nav>' +
-        [lobby, build, shop, () => inventory(false), missions][page]()) +
+    warning +
+    '<nav>' +
+    ['對戰', '組牌', '抽卡', '收藏', '任務']
+      .map((l, i) => btn(navIcon(i) + l, () => go(i), i === page ? 'pick' : ''))
+      .join('') +
+    '</nav>' +
+    [lobby, build, shop, () => inventory(false), missions][page]() +
     '<footer>MEOW DUEL　 /　進度儲存在本機　<a href="?classic">經典版</a></footer>';
   show3D();
 }
